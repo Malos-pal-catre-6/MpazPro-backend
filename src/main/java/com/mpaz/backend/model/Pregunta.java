@@ -28,6 +28,11 @@ public class Pregunta {
     @Column(nullable = false)
     private Integer correcta;
 
+    // ACTIVIDAD (practica libre) o PRUEBA (evaluacion con intentos limitados).
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TipoContenido tipo;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "contenido_id")
     private Contenido contenido;

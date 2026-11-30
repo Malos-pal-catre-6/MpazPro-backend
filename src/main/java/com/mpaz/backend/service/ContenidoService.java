@@ -2,9 +2,11 @@ package com.mpaz.backend.service;
 
 import com.mpaz.backend.dto.ContenidoRequest;
 import com.mpaz.backend.dto.ContenidoResponse;
+import com.mpaz.backend.dto.PreguntaDto;
 import com.mpaz.backend.model.Contenido;
 import com.mpaz.backend.model.EstadoContenido;
 import com.mpaz.backend.model.Pregunta;
+import com.mpaz.backend.model.TipoContenido;
 import com.mpaz.backend.model.Usuario;
 import com.mpaz.backend.repository.ContenidoRepository;
 import com.mpaz.backend.repository.UsuarioRepository;
@@ -28,6 +30,13 @@ public class ContenidoService {
         Usuario docente = usuarioRepository.findById(docenteId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Docente no encontrado"));
 
+        List<PreguntaDto> preguntasActividad = req.preguntasActividad() == null ? List.of() : req.preguntasActividad();
+        List<PreguntaDto> preguntasPrueba = req.preguntasPrueba() == null ? List.of() : req.preguntasPrueba();
+        if (preguntasActividad.isEmpty() && preguntasPrueba.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Agrega al menos una pregunta, de actividad o de prueba");
+        }
+
         Contenido contenido = Contenido.builder()
                 .asignatura(req.asignatura())
                 .unidad(req.unidad())
@@ -38,17 +47,23 @@ public class ContenidoService {
                 .docente(docente)
                 .build();
 
-        req.preguntas().forEach(p -> {
+        agregarPreguntas(contenido, preguntasActividad, TipoContenido.ACTIVIDAD);
+        agregarPreguntas(contenido, preguntasPrueba, TipoContenido.PRUEBA);
+
+        return ContenidoResponse.desde(contenidoRepository.save(contenido));
+    }
+
+    private void agregarPreguntas(Contenido contenido, List<PreguntaDto> preguntasDto, TipoContenido tipo) {
+        preguntasDto.forEach(p -> {
             Pregunta pregunta = Pregunta.builder()
                     .enunciado(p.enunciado())
                     .correcta(p.correcta())
+                    .tipo(tipo)
                     .contenido(contenido)
                     .build();
             pregunta.setAlternativas(p.alternativas());
             contenido.getPreguntas().add(pregunta);
         });
-
-        return ContenidoResponse.desde(contenidoRepository.save(contenido));
     }
 
     @Transactional(readOnly = true)
@@ -67,13 +82,25 @@ public class ContenidoService {
 
     @Transactional(readOnly = true)
     public List<ContenidoResponse> autorizados() {
+        // Solo lo autorizado por UTP y que el docente no haya desactivado.
         return contenidoRepository.findByEstado(EstadoContenido.AUTORIZADO).stream()
+                .filter(c -> Boolean.TRUE.equals(c.getActivo()))
                 .map(ContenidoResponse::desde)
                 .toList();
     }
 
     @Transactional
-    public ContenidoResponse cambiarEstado(Long contenidoId, String nuevoEstadoTexto) {
+    public ContenidoResponse cambiarActivo(Long contenidoId, Long docenteId, boolean activo) {
+        Contenido c = obtener(contenidoId);
+        if (!c.getDocente().getId().equals(docenteId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes modificar contenido de otro docente");
+        }
+        c.setActivo(activo);
+        return ContenidoResponse.desde(contenidoRepository.save(c));
+    }
+
+    @Transactional
+    public ContenidoResponse cambiarEstado(Long contenidoId, String nuevoEstadoTexto, String observaciones) {
         Contenido c = obtener(contenidoId);
         EstadoContenido nuevoEstado;
         try {
@@ -82,6 +109,9 @@ public class ContenidoService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado invalido");
         }
         c.setEstado(nuevoEstado);
+        if (observaciones != null) {
+            c.setObservaciones(observaciones.isBlank() ? null : observaciones.trim());
+        }
         return ContenidoResponse.desde(contenidoRepository.save(c));
     }
 

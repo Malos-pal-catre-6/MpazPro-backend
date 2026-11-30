@@ -14,9 +14,12 @@ public record ContenidoResponse(
         String ejemplo,
         String estado,
         Integer maxIntentos,
+        Boolean activo,
         String docenteNombre,
         LocalDateTime creadoEn,
-        List<PreguntaDto> preguntas
+        String observaciones,
+        List<PreguntaDto> preguntasActividad,
+        List<PreguntaDto> preguntasPrueba
 ) {
     public static ContenidoResponse desde(Contenido c) {
         return new ContenidoResponse(
@@ -28,9 +31,14 @@ public record ContenidoResponse(
                 c.getEjemplo(),
                 c.getEstado().name(),
                 c.getMaxIntentos(),
+                c.getActivo(),
                 c.getDocente().getNombre(),
                 c.getCreadoEn(),
-                c.getPreguntas().stream()
+                c.getObservaciones(),
+                c.getPreguntasActividad().stream()
+                        .map(p -> new PreguntaDto(p.getId(), p.getEnunciado(), p.getAlternativas(), p.getCorrecta()))
+                        .toList(),
+                c.getPreguntasPrueba().stream()
                         .map(p -> new PreguntaDto(p.getId(), p.getEnunciado(), p.getAlternativas(), p.getCorrecta()))
                         .toList()
         );

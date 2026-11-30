@@ -50,7 +50,7 @@ public class ContenidoController {
     @PatchMapping("/{id}/estado")
     public ResponseEntity<ContenidoResponse> cambiarEstado(@PathVariable Long id,
                                                             @Valid @RequestBody EstadoUpdateRequest req) {
-        return ResponseEntity.ok(contenidoService.cambiarEstado(id, req.nuevoEstado()));
+        return ResponseEntity.ok(contenidoService.cambiarEstado(id, req.nuevoEstado(), req.observaciones()));
     }
 
     // Docente define el maximo de intentos de SU contenido
@@ -58,5 +58,12 @@ public class ContenidoController {
     public ResponseEntity<ContenidoResponse> definirMaxIntentos(Authentication auth, @PathVariable Long id,
                                                                  @Valid @RequestBody MaxIntentosRequest req) {
         return ResponseEntity.ok(contenidoService.definirMaxIntentos(id, actual(auth).id(), req.maxIntentos()));
+    }
+
+    // Docente activa/desactiva SU contenido (deja de verlo el estudiante sin borrarlo)
+    @PatchMapping("/{id}/activo")
+    public ResponseEntity<ContenidoResponse> cambiarActivo(Authentication auth, @PathVariable Long id,
+                                                            @Valid @RequestBody ActivoRequest req) {
+        return ResponseEntity.ok(contenidoService.cambiarActivo(id, actual(auth).id(), req.activo()));
     }
 }

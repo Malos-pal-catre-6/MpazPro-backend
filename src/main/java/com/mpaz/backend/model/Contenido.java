@@ -35,6 +35,10 @@ public class Contenido {
     @Column(columnDefinition = "TEXT")
     private String ejemplo;
 
+    // Observaciones que deja UTP al autorizar o rechazar (opcional).
+    @Column(columnDefinition = "TEXT")
+    private String observaciones;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
@@ -43,6 +47,11 @@ public class Contenido {
     @Column(nullable = false)
     @Builder.Default
     private Integer maxIntentos = 3;
+
+    // El docente puede desactivar una materia sin borrarla (deja de verla el estudiante).
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean activo = true;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "docente_id")
@@ -55,4 +64,14 @@ public class Contenido {
     @OneToMany(mappedBy = "contenido", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<Pregunta> preguntas = new ArrayList<>();
+
+    @Transient
+    public List<Pregunta> getPreguntasActividad() {
+        return preguntas.stream().filter(p -> p.getTipo() == TipoContenido.ACTIVIDAD).toList();
+    }
+
+    @Transient
+    public List<Pregunta> getPreguntasPrueba() {
+        return preguntas.stream().filter(p -> p.getTipo() == TipoContenido.PRUEBA).toList();
+    }
 }
