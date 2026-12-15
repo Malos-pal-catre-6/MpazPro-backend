@@ -5,6 +5,7 @@ import com.mpaz.backend.dto.ContenidoResponse;
 import com.mpaz.backend.dto.PreguntaDto;
 import com.mpaz.backend.model.Contenido;
 import com.mpaz.backend.model.EstadoContenido;
+import com.mpaz.backend.model.Materia;
 import com.mpaz.backend.model.Pregunta;
 import com.mpaz.backend.model.TipoContenido;
 import com.mpaz.backend.model.Usuario;
@@ -24,11 +25,18 @@ public class ContenidoService {
 
     private final ContenidoRepository contenidoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final MateriaService materiaService;
 
     @Transactional
     public ContenidoResponse crear(Long docenteId, ContenidoRequest req) {
         Usuario docente = usuarioRepository.findById(docenteId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Docente no encontrado"));
+
+        Materia materia = materiaService.obtener(req.materiaId());
+        if (!materiaService.docenteAsignado(materia, docenteId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes asignada la materia \"" + materia.getNombre() + "\". Pidele a UTP que te asigne primero.");
+        }
 
         List<PreguntaDto> preguntasActividad = req.preguntasActividad() == null ? List.of() : req.preguntasActividad();
         List<PreguntaDto> preguntasPrueba = req.preguntasPrueba() == null ? List.of() : req.preguntasPrueba();
@@ -38,7 +46,7 @@ public class ContenidoService {
         }
 
         Contenido contenido = Contenido.builder()
-                .asignatura(req.asignatura())
+                .materia(materia)
                 .unidad(req.unidad())
                 .objetivo(req.objetivo())
                 .explicacion(req.explicacion())
@@ -66,9 +74,20 @@ public class ContenidoService {
         });
     }
 
+    // Devuelve TODO el contenido de las materias que UTP le asigno a este
+    // docente, lo haya creado el o un colega (dos profesores de Historia
+    // comparten el trabajo de la materia, no solo lo que cada uno escribio).
     @Transactional(readOnly = true)
     public List<ContenidoResponse> misContenidos(Long docenteId) {
-        return contenidoRepository.findByDocenteId(docenteId).stream()
+        Usuario docente = usuarioRepository.findById(docenteId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Docente no encontrado"));
+
+        List<Long> materiaIds = docente.getMaterias().stream().map(Materia::getId).toList();
+        if (materiaIds.isEmpty()) {
+            return List.of();
+        }
+
+        return contenidoRepository.findByMateriaIdIn(materiaIds).stream()
                 .map(ContenidoResponse::desde)
                 .toList();
     }
@@ -92,8 +111,9 @@ public class ContenidoService {
     @Transactional
     public ContenidoResponse cambiarActivo(Long contenidoId, Long docenteId, boolean activo) {
         Contenido c = obtener(contenidoId);
-        if (!c.getDocente().getId().equals(docenteId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes modificar contenido de otro docente");
+        if (!materiaService.docenteAsignado(c.getMateria(), docenteId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes asignada la materia \"" + c.getMateria().getNombre() + "\"");
         }
         c.setActivo(activo);
         return ContenidoResponse.desde(contenidoRepository.save(c));
@@ -118,8 +138,9 @@ public class ContenidoService {
     @Transactional
     public ContenidoResponse definirMaxIntentos(Long contenidoId, Long docenteId, int maxIntentos) {
         Contenido c = obtener(contenidoId);
-        if (!c.getDocente().getId().equals(docenteId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes modificar contenido de otro docente");
+        if (!materiaService.docenteAsignado(c.getMateria(), docenteId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No tienes asignada la materia \"" + c.getMateria().getNombre() + "\"");
         }
         c.setMaxIntentos(maxIntentos);
         return ContenidoResponse.desde(contenidoRepository.save(c));

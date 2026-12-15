@@ -46,10 +46,23 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/contenidos/*/max-intentos").hasRole("DOCENTE")
                         .requestMatchers("/informe/**").hasRole("DOCENTE")
                         .requestMatchers(HttpMethod.GET, "/intentos/contenido/**").hasRole("DOCENTE")
+                        .requestMatchers(HttpMethod.GET, "/materias/mias").hasRole("DOCENTE")
 
                         // UTP autoriza o rechaza contenido
                         .requestMatchers(HttpMethod.GET, "/contenidos/pendientes").hasRole("UTP")
                         .requestMatchers(HttpMethod.PATCH, "/contenidos/*/estado").hasRole("UTP")
+
+                        // UTP crea materias, asigna/quita docentes y ve la lista de docentes
+                        .requestMatchers(HttpMethod.POST, "/materias").hasRole("UTP")
+                        .requestMatchers(HttpMethod.POST, "/materias/*/docentes/*").hasRole("UTP")
+                        .requestMatchers(HttpMethod.DELETE, "/materias/*/docentes/*").hasRole("UTP")
+                        .requestMatchers(HttpMethod.GET, "/usuarios/docentes").hasRole("UTP")
+
+                        // Cualquier usuario autenticado puede ver el catalogo y la lista de materias
+                        .requestMatchers(HttpMethod.GET, "/materias", "/materias/catalogo").authenticated()
+
+                        // Estudiante ve su progreso por materia y general
+                        .requestMatchers(HttpMethod.GET, "/progreso/estudiante").hasRole("ESTUDIANTE")
 
                         .anyRequest().authenticated()
                 )

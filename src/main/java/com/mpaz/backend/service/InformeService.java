@@ -26,7 +26,7 @@ public class InformeService {
 
         for (Intento i : intentoService.todos()) {
             sb.append(csv(i.getEstudiante().getNombre())).append(",")
-              .append(csv(i.getContenido().getAsignatura())).append(",")
+              .append(csv(i.getContenido().getMateria().getNombre())).append(",")
               .append(csv(i.getContenido().getUnidad())).append(",")
               .append(i.getTipo().name()).append(",")
               .append(i.getCorrectas()).append(",")

@@ -20,8 +20,12 @@ public class Contenido {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String asignatura;
+    // La "unidad" (este Contenido) vive dentro de una Materia del catalogo
+    // (ver Materia/TipoMateria). Reemplaza al antiguo campo "asignatura"
+    // (texto libre), que permitia crear la misma materia varias veces.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "materia_id")
+    private Materia materia;
 
     @Column(nullable = false)
     private String unidad;

@@ -7,7 +7,8 @@ import java.util.List;
 
 public record ContenidoResponse(
         Long id,
-        String asignatura,
+        Long materiaId,
+        String asignatura, // nombre de la materia (Materia.nombre), se mantiene el nombre de campo por compatibilidad
         String unidad,
         String objetivo,
         String explicacion,
@@ -24,7 +25,8 @@ public record ContenidoResponse(
     public static ContenidoResponse desde(Contenido c) {
         return new ContenidoResponse(
                 c.getId(),
-                c.getAsignatura(),
+                c.getMateria().getId(),
+                c.getMateria().getNombre(),
                 c.getUnidad(),
                 c.getObjetivo(),
                 c.getExplicacion(),

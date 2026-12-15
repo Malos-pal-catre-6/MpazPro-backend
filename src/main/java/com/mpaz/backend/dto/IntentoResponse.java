@@ -25,7 +25,7 @@ public record IntentoResponse(
                 i.getId(),
                 i.getEstudiante().getNombre(),
                 i.getContenido().getId(),
-                i.getContenido().getAsignatura(),
+                i.getContenido().getMateria().getNombre(),
                 i.getTipo().name(),
                 i.getCorrectas(),
                 i.getTotal(),

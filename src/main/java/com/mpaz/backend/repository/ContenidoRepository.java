@@ -9,4 +9,5 @@ import java.util.List;
 public interface ContenidoRepository extends JpaRepository<Contenido, Long> {
     List<Contenido> findByEstado(EstadoContenido estado);
     List<Contenido> findByDocenteId(Long docenteId);
+    List<Contenido> findByMateriaIdIn(List<Long> materiaIds);
 }

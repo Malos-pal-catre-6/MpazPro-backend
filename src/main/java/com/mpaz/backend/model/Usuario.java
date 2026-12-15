@@ -3,6 +3,9 @@ package com.mpaz.backend.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Entity
 @Table(name = "usuarios", uniqueConstraints = @UniqueConstraint(columnNames = "usuario"))
 @Getter
@@ -28,4 +31,10 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Rol rol;
+
+    // Solo tiene sentido si rol == DOCENTE. Lado inverso: el dueno de la
+    // relacion es Materia.docentes (tabla materia_docente).
+    @ManyToMany(mappedBy = "docentes")
+    @Builder.Default
+    private Set<Materia> materias = new HashSet<>();
 }
